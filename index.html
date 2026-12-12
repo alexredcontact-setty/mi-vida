@@ -136,11 +136,12 @@ input:focus{border-color:var(--acento)}
   <section class="vista act" id="v-hoy">
     <div class="cab"><div><p class="lbl" id="fecha"></p><h1 id="saludo">Hoy</h1></div><button class="salir" id="salir">Salir</button></div>
 
-    <h2>Prioridades</h2>
+    <h2>Tareas</h2>
     <div class="card">
+      <div id="tarea-ahora"></div>
       <div class="lista" id="prios"></div>
-      <div class="num"><input id="nueva-prio" placeholder="Añadir prioridad de hoy"><button class="btn2" id="add-prio">Añadir</button></div>
-      <p class="tiny" style="margin-top:8px">Máximo 3. Lo que más dinero acerca, primero.</p>
+      <div class="num" style="margin-top:10px"><input id="nueva-prio" placeholder="Nueva tarea"><select id="area-prio" class="btn2" style="flex:0 0 auto"><option value="contenido">Contenido</option><option value="operaciones" selected>Operaciones</option><option value="salud">Salud</option><option value="personal">Personal</option></select><button class="btn2" id="add-prio">+</button></div>
+      <p class="tiny" style="margin-top:8px">Una cada vez. La de arriba es la siguiente. Pídele a Claude «siguiente tarea» o «apunta…».</p>
     </div>
 
     <h2>Agenda</h2>
@@ -504,7 +505,7 @@ async function cargar(){
   const [m, p, pr, mm, cl, pz, gs] = await Promise.all([
     sb.from('metricas').select('fecha,clave,valor,texto').gte('fecha', desde),
     sb.from('paneles').select('clave,datos'),
-    sb.from('prioridades').select('*').eq('fecha', hoyStr()).order('id'),
+    sb.from('prioridades').select('*').or(`hecho.eq.false,fecha.eq.${hoyStr()}`).order('orden').order('id'),
     sb.from('metricas').select('fecha,clave,valor,texto').gte('fecha', addMeses(mesDe(hoyStr()), -6)).or('clave.like.ing*,clave.eq.gastos_mes'),
     sb.from('clientes').select('*').order('id'),
     sb.from('piezas').select('*').order('id'),
@@ -545,10 +546,15 @@ function pintar(){
   $('#fecha').textContent = ahora.toLocaleDateString('es-ES', {timeZone: tz, weekday: 'long', day: 'numeric', month: 'long'});
   $('#saludo').textContent = h < 6 ? 'A dormir, Alex' : h < 14 ? 'Buenos días, Alex' : h < 21 ? 'Buenas tardes, Alex' : 'Buenas noches, Alex';
 
-  // Prioridades
-  $('#prios').innerHTML = prios.length ? prios.map(p => `<div class="check ${p.hecho ? 'ok' : ''}" data-id="${p.id}"><b></b><span>${p.texto.replace(/</g,'&lt;')}</span></div>`).join('')
-    : '<div class="muted">Aún no hay prioridades para hoy.</div>';
-  $('#add-prio').disabled = prios.length >= 3; $('#nueva-prio').disabled = prios.length >= 3;
+  // Tareas (lista viva: pendientes de cualquier día + hechas hoy)
+  const AREAS = {contenido: '🎬 Contenido', operaciones: '🛠️ Operaciones', salud: '💪 Salud', personal: '🏠 Personal'};
+  const pend = prios.filter(p => !p.hecho), hechas = prios.filter(p => p.hecho);
+  const esc = t => t.replace(/</g,'&lt;');
+  const fila = p => `<div class="check ${p.hecho ? 'ok' : ''}" data-id="${p.id}"><b></b><span>${esc(p.texto)}</span></div>`;
+  $('#tarea-ahora').innerHTML = pend.length ? `<p class="lbl" style="margin-bottom:6px">Ahora</p><div class="check" data-id="${pend[0].id}" style="font-size:19px;font-weight:700;margin-bottom:14px"><b></b><span>${esc(pend[0].texto)}</span></div>` : '<div class="muted">Sin tareas pendientes 🎉</div>';
+  $('#prios').innerHTML = Object.keys(AREAS).map(a => { const l = pend.slice(1).filter(p => (p.area || 'operaciones') === a); return l.length ? `<p class="tiny" style="margin:10px 0 4px">${AREAS[a]}</p>` + l.map(fila).join('') : ''; }).join('')
+    + (hechas.length ? `<p class="tiny" style="margin:10px 0 4px">✅ Hechas hoy</p>` + hechas.map(fila).join('') : '');
+  $('#add-prio').disabled = false; $('#nueva-prio').disabled = false;
 
   // Agenda (Google Calendar, panel «calendario» del sync)
   pintarAgenda(hoy);
@@ -1122,16 +1128,16 @@ $('#ci-pensamientos-ok').onclick = async () => {
 };
 
 $('#add-prio').onclick = async () => {
-  const t = $('#nueva-prio').value.trim(); if (!t || prios.length >= 3) return;
-  const {data, error} = await sb.from('prioridades').insert({texto: t, fecha: hoyStr()}).select().single();
+  const t = $('#nueva-prio').value.trim(); if (!t) return;
+  const {data, error} = await sb.from('prioridades').insert({texto: t, fecha: hoyStr(), area: $('#area-prio').value}).select().single();
   if (error) return toast('No se ha guardado');
   prios.push(data); $('#nueva-prio').value = ''; pintar();
 };
 $('#nueva-prio').onkeydown = e => { if (e.key === 'Enter') $('#add-prio').click(); };
-$('#prios').onclick = async e => {
+$('#prios').onclick = $('#tarea-ahora').onclick = async e => {
   const el = e.target.closest('.check'); if (!el) return;
-  const p = prios.find(x => x.id == el.dataset.id); p.hecho = !p.hecho; pintar();
-  await sb.from('prioridades').update({hecho: p.hecho}).eq('id', p.id);
+  const p = prios.find(x => x.id == el.dataset.id); p.hecho = !p.hecho; if (p.hecho) p.fecha = hoyStr(); pintar();
+  await sb.from('prioridades').update({hecho: p.hecho, fecha: p.fecha, hecho_en: p.hecho ? new Date().toISOString() : null}).eq('id', p.id);
 };
 
 // Sesión
