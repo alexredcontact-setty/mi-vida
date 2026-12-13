@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta name="ver" content="2026-12-12-1">
+<meta name="ver" content="2026-12-13-1">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mi Vida</title>
@@ -48,6 +48,7 @@ input{font:inherit;color:var(--tx);background:var(--card2);border:1px solid tran
 input:focus{border-color:var(--acento)}
 .seg{display:flex;background:var(--card2);border-radius:10px;padding:2px}
 .seg button{flex:1;background:none;color:var(--tx2);padding:7px 10px;border-radius:8px;font-size:14px;font-weight:600}
+#ci-nota button{padding:7px 0;min-width:0}
 .seg button.act{background:#3a3a3c;color:var(--tx)}
 .check{display:flex;gap:12px;align-items:flex-start}
 .check b{flex:0 0 22px;height:22px;border-radius:50%;border:2px solid var(--tx3);margin-top:1px}
@@ -136,6 +137,13 @@ input:focus{border-color:var(--acento)}
   <section class="vista act" id="v-hoy">
     <div class="cab"><div><p class="lbl" id="fecha"></p><h1 id="saludo">Hoy</h1></div><button class="salir" id="salir">Salir</button></div>
 
+    <h2>Limitación de hoy</h2>
+    <div class="card" id="limitacion">
+      <div id="lim-ver"></div>
+      <div class="num" style="margin-top:10px"><input id="lim-in" placeholder="¿Cuál es mi limitación hoy?"><button class="btn2" id="lim-ok">Cambiar</button></div>
+      <p class="tiny" style="margin-top:8px">Cada mañana: «¿cuál es mi limitación hoy?». Lo primero del día va aquí.</p>
+    </div>
+
     <h2>Tareas</h2>
     <div class="card">
       <div id="tarea-ahora"></div>
@@ -183,6 +191,14 @@ input:focus{border-color:var(--acento)}
 
     <h2>Cierre del día</h2>
     <div class="card" id="cierre">
+      <p style="font-weight:600;margin-bottom:8px">¿En qué tareas dediqué mi tiempo hoy?</p>
+      <p class="tiny" id="ci-tiempo-auto" style="margin-bottom:6px"></p>
+      <textarea id="ci-tiempo" rows="2" placeholder="Corrige o añade lo que falte" style="width:100%;box-sizing:border-box;display:block;background:var(--card2);color:var(--tx);border:0;border-radius:10px;padding:10px 12px;font:inherit;font-size:16px;resize:vertical"></textarea>
+      <p style="font-weight:600;margin:14px 0 8px">¿Qué nota le doy a mi día, del 1 al 10?</p>
+      <div class="seg" id="ci-nota" style="margin-bottom:14px"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button><button data-v="7">7</button><button data-v="8">8</button><button data-v="9">9</button><button data-v="10">10</button></div>
+      <p style="font-weight:600;margin-bottom:8px">¿Qué voy a mejorar mañana para acercarme al 10?</p>
+      <textarea id="ci-mejora" rows="2" placeholder="Una sola cosa concreta" style="width:100%;box-sizing:border-box;display:block;background:var(--card2);color:var(--tx);border:0;border-radius:10px;padding:10px 12px;font:inherit;font-size:16px;resize:vertical"></textarea>
+      <button class="btn2" id="ci-fran-ok" style="margin:8px 0 18px;width:100%">Guardar cierre</button>
       <p style="font-weight:600;margin-bottom:8px">¿Estás satisfecho con tu día?</p>
       <div class="seg" id="ci-satisfaccion" style="margin-bottom:14px"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button></div>
       <p style="font-weight:600;margin-bottom:8px">¿Cómo está tu ánimo en general?</p>
@@ -602,6 +618,16 @@ function pintar(){
   const sh = M[hoy]?.sueno_horas, sc = val(hoy, 'sueno_cumple');
   $('#anoche').innerHTML = sh ? `<div class="fila"><div><p class="big">${sh.texto}</p><p class="tiny">${String(sh.valor).replace('.', ',')} h sin actividad en Claude</p></div><span class="pill ${sc ? 'on' : 'off'}">${sc ? 'A tiempo ✓' : 'Tarde'}</span></div>`
     : '<p class="muted">Todavía no hay datos de anoche: se calculan al primer uso de Claude por la mañana.</p>';
+  // Limitación + mejora de ayer
+  const L = P.limitacion, ayer = new Date(new Date(hoy + 'T12:00:00').getTime() - 864e5).toLocaleDateString('sv-SE'), mej = M[ayer]?.mejora_manana?.texto;
+  $('#lim-ver').innerHTML = (L ? `<p class="big">${esc(L.texto)}</p>${L.detalle ? `<p class="tiny" style="margin-top:4px">${esc(L.detalle)}</p>` : ''}` : '<p class="muted">Sin limitación apuntada.</p>')
+    + (mej ? `<p style="margin-top:10px"><span class="tiny">Anoche dijiste que hoy mejorarías:</span><br>${esc(mej)}</p>` : '');
+  // Cierre del día: 3 preguntas de Fran
+  const ar = P.tiempo?.areas?.[hoy];
+  $('#ci-tiempo-auto').textContent = ar ? 'Según tus terminales: ' + Object.entries(ar).sort((a, b) => b[1] - a[1]).filter(([, h]) => h >= 0.25).map(([a, h]) => `${a} ${h.toFixed(1).replace('.', ',')} h`).join(' · ') : 'Aún no hay horas de hoy en tus terminales.';
+  if (document.activeElement !== $('#ci-tiempo')) $('#ci-tiempo').value = M[hoy]?.tiempo_hoy?.texto || '';
+  if (document.activeElement !== $('#ci-mejora')) $('#ci-mejora').value = M[hoy]?.mejora_manana?.texto || '';
+  document.querySelectorAll('#ci-nota button').forEach(b => b.classList.toggle('act', Number(b.dataset.v) === Number(val(hoy, 'nota_dia'))));
   // Cierre del día
   for (const k of ['satisfaccion', 'animo', 'estres', 'energia']) document.querySelectorAll(`#ci-${k} button`).forEach(b => b.classList.toggle('act', Number(b.dataset.v) === Number(val(hoy, k))));
   const hd = val(hoy, 'desayuno_hora'); if (document.activeElement !== $('#ci-desayuno')) $('#ci-desayuno').value = hd == null ? '' : String(Math.floor(hd)).padStart(2, '0') + ':' + String(Math.round((hd % 1) * 60)).padStart(2, '0');
@@ -609,11 +635,11 @@ function pintar(){
   if (document.activeElement !== $('#ci-dormido')) $('#ci-dormido').value = val(hoy, 'dormido_manual') ?? '';
   if (document.activeElement !== $('#ci-pensamientos')) $('#ci-pensamientos').value = M[hoy]?.pensamientos?.texto || '';
   const sem = periodo('sem').pasados, med = k => { const xs = sem.map(d => val(d, k)).filter(v => v != null).map(Number); return xs.length ? xs.reduce((x, y) => x + y, 0) / xs.length : null; };
-  const ms = med('satisfaccion'), ma = med('animo'), mdo = med('dormido_manual'), mEs = med('estres'), men = med('energia');
+  const mNota = med('nota_dia'), ms = med('satisfaccion'), ma = med('animo'), mdo = med('dormido_manual'), mEs = med('estres'), men = med('energia');
   const dsy = sem.map(d => val(d, 'desayuno_hora')).filter(v => v != null).map(Number), dsyOk = dsy.filter(h => h < 11).length;
   const mk = sem.map(d => val(d, 'marca_min')).filter(v => v != null).map(Number), mkTot = mk.reduce((x, y) => x + y, 0);
-  $('#ci-semana').textContent = ms == null && ma == null && mdo == null ? 'Rellénalo cada noche: aquí verás la media de la semana.'
-    : 'Esta semana: ' + [ms != null && `satisfacción ${ms.toFixed(1).replace('.', ',')}/5`, ma != null && `ánimo ${ma.toFixed(1).replace('.', ',')}/5`, mdo != null && `duermes ${mdo.toFixed(1).replace('.', ',')} h`, mEs != null && `estrés ${mEs.toFixed(1).replace('.', ',')}/5`, men != null && `energía ${men.toFixed(1).replace('.', ',')}/5`, dsy.length && `desayuno antes de las 11: ${dsyOk}/${dsy.length} días`, mk.length && `marca personal ${mkTot} min`].filter(Boolean).join(' · ');
+  $('#ci-semana').textContent = mNota == null && ms == null && ma == null && mdo == null ? 'Rellénalo cada noche: aquí verás la media de la semana.'
+    : 'Esta semana: ' + [mNota != null && `nota ${mNota.toFixed(1).replace('.', ',')}/10`, ms != null && `satisfacción ${ms.toFixed(1).replace('.', ',')}/5`, ma != null && `ánimo ${ma.toFixed(1).replace('.', ',')}/5`, mdo != null && `duermes ${mdo.toFixed(1).replace('.', ',')} h`, mEs != null && `estrés ${mEs.toFixed(1).replace('.', ',')}/5`, men != null && `energía ${men.toFixed(1).replace('.', ',')}/5`, dsy.length && `desayuno antes de las 11: ${dsyOk}/${dsy.length} días`, mk.length && `marca personal ${mkTot} min`].filter(Boolean).join(' · ');
 
   $('#sync').textContent = P.sync ? 'Datos del Mac actualizados: ' + new Date(P.sync.hora).toLocaleString('es-ES', {timeZone: tz, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : '';
 
@@ -1114,6 +1140,25 @@ $('#seg-agenda').onclick = e => {
   if (e.target.tagName !== 'BUTTON') return;
   $('#seg-agenda').querySelectorAll('button').forEach(b => b.classList.toggle('act', b === e.target));
   perAg = e.target.dataset.p; pintarAgenda(hoyStr());
+};
+// Limitación
+$('#lim-ok').onclick = async () => {
+  const t = $('#lim-in').value.trim(); if (!t) return toast('Escribe la limitación');
+  const d = {texto: t, detalle: '', desde: hoyStr()};
+  const {error} = await sb.from('paneles').upsert({clave: 'limitacion', datos: d, actualizado: new Date().toISOString()});
+  if (error) return toast('No se ha guardado');
+  P.limitacion = d; $('#lim-in').value = ''; $('#lim-in').blur(); pintar(); toast('Guardado');
+};
+// Cierre de Fran: nota del 1 al 10 + textos
+document.querySelectorAll('#ci-nota button').forEach(b => b.onclick = () => guardar('nota_dia', Number(b.dataset.v)));
+$('#ci-fran-ok').onclick = async () => {
+  const hoy = hoyStr(), ahora = new Date().toISOString(), filas = [];
+  for (const [id, k] of [['#ci-tiempo', 'tiempo_hoy'], ['#ci-mejora', 'mejora_manana']]) { const t = $(id).value.trim(); if (t) filas.push({fecha: hoy, clave: k, valor: null, texto: t, fuente: 'app', actualizado: ahora}); }
+  if (!filas.length) return toast('Escribe al menos la mejora de mañana');
+  const {error} = await sb.from('metricas').upsert(filas);
+  if (error) return toast('No se ha guardado');
+  for (const f of filas) (M[hoy] ||= {})[f.clave] = {valor: null, texto: f.texto};
+  $('#ci-tiempo').blur(); $('#ci-mejora').blur(); pintar(); toast('Guardado');
 };
 // Cierre del día
 for (const k of ['satisfaccion', 'animo', 'estres', 'energia']) document.querySelectorAll(`#ci-${k} button`).forEach(b => b.onclick = () => guardar(k, Number(b.dataset.v)));
