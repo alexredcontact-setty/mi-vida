@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta name="ver" content="2026-12-13-1">
+<meta name="ver" content="2026-12-17-1">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mi Vida</title>
@@ -115,6 +115,49 @@ input:focus{border-color:var(--acento)}
 .horas24{display:flex;align-items:flex-end;gap:2px;height:90px;margin-top:12px}
 .horas24 i{flex:1;border-radius:3px 3px 1px 1px;background:#3a3a3c;min-height:2px}
 .horas24 i.bien{background:var(--acento)} .horas24 i.mal{background:var(--rojo)} .horas24 i.ahora{outline:2px solid var(--tx)}
+/* Tareas por bloques (17/12) */
+.t-ahora{background:radial-gradient(130% 100% at 0% 0%,rgba(255,159,10,.13),transparent 60%),#121214;border-radius:26px;padding:22px 20px 8px;margin-bottom:12px;box-shadow:inset 0 0 0 1px rgba(255,159,10,.2)}
+.t-eti{font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--acento);font-variant-numeric:tabular-nums}
+.t-eti.sig{color:var(--tx2)}
+.t-bloque{font:700 27px/1.15 -apple-system,"SF Pro Display",system-ui;letter-spacing:-.02em;margin:8px 0 4px}
+.t-prog{font-size:14px;color:var(--tx3);margin-bottom:6px}
+.t-vacio{padding:6px 0 16px;color:var(--tx2);font-size:16px}
+.tk{display:flex;gap:14px;align-items:flex-start;padding:15px 0;min-height:58px;cursor:pointer;border-top:1px solid rgba(255,255,255,.07);-webkit-user-select:none;user-select:none}
+.tk:first-child{border-top:0}
+.tk>i{flex:0 0 30px;height:30px;border-radius:50%;border:2px solid #48484a;margin-top:-4px;position:relative;transition:background .25s,border-color .25s,transform .15s}
+.tk:active>i{transform:scale(.88)}
+.tk>i::after{content:"";position:absolute;left:9px;top:4px;width:7px;height:13px;border:solid #000;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) scale(0);transition:transform .25s}
+.tk.ok>i{background:var(--acento);border-color:var(--acento)} .tk.ok>i::after{transform:rotate(45deg) scale(1)}
+.tk .tx{flex:1;min-width:0;font-size:16px;line-height:1.35;transition:color .35s}
+.t-ahora .tk .tx{font-size:18px;font-weight:600}
+.tk.ok .tx{color:var(--tx3);text-decoration:line-through;text-decoration-color:rgba(142,142,147,.45);text-decoration-thickness:1.5px;font-weight:400}
+.tk small{display:block;font-size:12px;color:var(--tx3);margin-top:3px;font-weight:500}
+.pl{border-top:1px solid rgba(255,255,255,.07)} .pl:first-child{border-top:0}
+.pl>summary{list-style:none;display:flex;align-items:center;padding:17px 2px;font-size:16px;font-weight:600;cursor:pointer}
+.pl>summary::-webkit-details-marker{display:none}
+.pl>summary em{font-style:normal;color:var(--tx3);font-weight:500;margin-left:6px;flex:1}
+.pl>summary::after{content:"";width:8px;height:8px;border:solid var(--tx3);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s;margin:0 4px 4px 0}
+.pl[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}
+.pl.rojo>summary{color:#ff8a80}
+.pl-c{padding:0 0 10px}
+.gr{display:flex;justify-content:space-between;margin:10px 0 0;font-size:13px;font-weight:600;color:var(--tx2)} .gr span{color:var(--tx3);font-weight:500;font-variant-numeric:tabular-nums}
+.acc{display:flex;gap:8px;margin-top:10px}
+.mini{font-size:13px;font-weight:600;padding:7px 14px;border-radius:99px;background:var(--card2);color:var(--tx)} .mini.rojo{color:var(--rojo)}
+.btn-foco{display:block;width:100%;margin:6px 0 14px;padding:15px;border-radius:16px;background:var(--acento);color:#000;font-weight:700;font-size:17px}
+#fx{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 16px) 22px calc(env(safe-area-inset-bottom) + 18px);overflow-y:auto}
+#fx[hidden]{display:none}
+.fx-top{display:flex;justify-content:space-between;align-items:center}
+.fx-x{background:var(--card2);color:var(--tx2);width:38px;height:38px;border-radius:50%;font-size:16px}
+.fx-bloque{font:700 24px/1.2 -apple-system,"SF Pro Display",system-ui;letter-spacing:-.01em;text-align:center;margin-top:22px}
+.fx-reloj{font:200 92px/1 -apple-system,"SF Pro Display",system-ui;font-variant-numeric:tabular-nums;letter-spacing:-.03em;text-align:center;margin:26px 0 14px}
+.fx-reloj.fin{color:var(--acento)}
+.fx-barra{height:4px;margin:0 24px 16px}
+.fx-ajuste{display:flex;justify-content:center;gap:14px}
+.fx-ajuste button{width:72px;height:44px;border-radius:22px;background:var(--card2);color:var(--tx);font-weight:600;font-size:17px}
+.fx-tareas{margin:22px 0 10px;flex:1}
+.fx-pregunta{text-align:center;font:600 22px/1.2 -apple-system,"SF Pro Display",system-ui;margin-bottom:14px}
+.fx-dos{display:flex;gap:10px} .fx-dos button{flex:1}
+.fx-lema{text-align:center;font-size:13px;color:var(--tx3);margin-top:14px}
 
 
 </style>
@@ -145,11 +188,13 @@ input:focus{border-color:var(--acento)}
     </div>
 
     <h2>Tareas</h2>
-    <div class="card">
-      <div id="tarea-ahora"></div>
-      <div class="lista" id="prios"></div>
+    <div id="tareas">
+    <div class="t-ahora" id="tarea-ahora"></div>
+    <div class="card" style="padding:4px 18px 14px">
+      <div id="prios"></div>
       <div class="num" style="margin-top:10px"><input id="nueva-prio" placeholder="Nueva tarea"><select id="area-prio" class="btn2" style="flex:0 0 auto"><option value="contenido">Contenido</option><option value="operaciones" selected>Operaciones</option><option value="salud">Salud</option><option value="personal">Personal</option></select><button class="btn2" id="add-prio">+</button></div>
-      <p class="tiny" style="margin-top:8px">Una cada vez. La de arriba es la siguiente. Pídele a Claude «siguiente tarea» o «apunta…».</p>
+      <p class="tiny" style="margin-top:8px">Solo el bloque de ahora a la vista. Pídele a Claude «siguiente tarea» o «apunta…».</p>
+    </div>
     </div>
 
     <h2>Agenda</h2>
@@ -454,6 +499,17 @@ input:focus{border-color:var(--acento)}
   <button data-v="metas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>Metas</button>
 </nav>
 <div class="toast" id="toast"></div>
+<!-- Modo foco (17/12): cuenta atrás a pantalla completa con las tareas del bloque -->
+<div id="fx" hidden>
+  <div class="fx-top"><span class="t-eti">Modo foco</span><button class="fx-x" id="fx-x" aria-label="Salir">✕</button></div>
+  <p class="fx-bloque" id="fx-bloque"></p>
+  <div class="fx-reloj" id="fx-reloj">00:00</div>
+  <div class="barra fx-barra"><i id="fx-barra" style="width:0"></i></div>
+  <div class="fx-ajuste" id="fx-ajuste"><button data-d="-5">−5</button><button data-d="5">+5</button></div>
+  <div class="fx-tareas" id="fx-tareas"></div>
+  <div id="fx-acciones"></div>
+  <p class="fx-lema">Solo esto. Lo demás tiene su momento.</p>
+</div>
 
 <script>
 const sb = supabase.createClient('https://onxujrvkcwwyrfdvwfcb.supabase.co','sb_publishable_s3R6hH5kMF3n0APFI4reEw_zu74_PiD');
@@ -521,7 +577,7 @@ async function cargar(){
   const [m, p, pr, mm, cl, pz, gs] = await Promise.all([
     sb.from('metricas').select('fecha,clave,valor,texto').gte('fecha', desde),
     sb.from('paneles').select('clave,datos'),
-    sb.from('prioridades').select('*').or(`hecho.eq.false,fecha.eq.${hoyStr()}`).order('orden').order('id'),
+    sb.from('prioridades').select('*').or(`hecho.eq.false,fecha.eq.${hoyStr()},hecho_en.gte.${addDias(hoyStr(), -1)}`).order('orden').order('id'),
     sb.from('metricas').select('fecha,clave,valor,texto').gte('fecha', addMeses(mesDe(hoyStr()), -6)).or('clave.like.ing*,clave.eq.gastos_mes'),
     sb.from('clientes').select('*').order('id'),
     sb.from('piezas').select('*').order('id'),
@@ -562,14 +618,8 @@ function pintar(){
   $('#fecha').textContent = ahora.toLocaleDateString('es-ES', {timeZone: tz, weekday: 'long', day: 'numeric', month: 'long'});
   $('#saludo').textContent = h < 6 ? 'A dormir, Alex' : h < 14 ? 'Buenos días, Alex' : h < 21 ? 'Buenas tardes, Alex' : 'Buenas noches, Alex';
 
-  // Tareas (lista viva: pendientes de cualquier día + hechas hoy)
-  const AREAS = {contenido: '🎬 Contenido', operaciones: '🛠️ Operaciones', salud: '💪 Salud', personal: '🏠 Personal'};
-  const pend = prios.filter(p => !p.hecho), hechas = prios.filter(p => p.hecho);
-  const esc = t => t.replace(/</g,'&lt;');
-  const fila = p => `<div class="check ${p.hecho ? 'ok' : ''}" data-id="${p.id}"><b></b><span>${esc(p.texto)}</span></div>`;
-  $('#tarea-ahora').innerHTML = pend.length ? `<p class="lbl" style="margin-bottom:6px">Ahora</p><div class="check" data-id="${pend[0].id}" style="font-size:19px;font-weight:700;margin-bottom:14px"><b></b><span>${esc(pend[0].texto)}</span></div>` : '<div class="muted">Sin tareas pendientes 🎉</div>';
-  $('#prios').innerHTML = Object.keys(AREAS).map(a => { const l = pend.slice(1).filter(p => (p.area || 'operaciones') === a); return l.length ? `<p class="tiny" style="margin:10px 0 4px">${AREAS[a]}</p>` + l.map(fila).join('') : ''; }).join('')
-    + (hechas.length ? `<p class="tiny" style="margin:10px 0 4px">✅ Hechas hoy</p>` + hechas.map(fila).join('') : '');
+  // Tareas por bloques (17/12)
+  pintarTareas();
   $('#add-prio').disabled = false; $('#nueva-prio').disabled = false;
 
   // Agenda (Google Calendar, panel «calendario» del sync)
@@ -1179,11 +1229,202 @@ $('#add-prio').onclick = async () => {
   prios.push(data); $('#nueva-prio').value = ''; pintar();
 };
 $('#nueva-prio').onkeydown = e => { if (e.key === 'Enter') $('#add-prio').click(); };
-$('#prios').onclick = $('#tarea-ahora').onclick = async e => {
-  const el = e.target.closest('.check'); if (!el) return;
-  const p = prios.find(x => x.id == el.dataset.id); p.hecho = !p.hecho; if (p.hecho) p.fecha = hoyStr(); pintar();
-  await sb.from('prioridades').update({hecho: p.hecho, fecha: p.fecha, hecho_en: p.hecho ? new Date().toISOString() : null}).eq('id', p.id);
+// ===== Tareas por bloques (17/12): AHORA arriba, el resto plegado =====
+const hm = t => t ? String(t).slice(0, 5) : '';
+const ahoraHM = () => new Date().toLocaleTimeString('es-ES', {timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false});
+const aMin = t => { const [a, b] = hm(t).split(':').map(Number); return a * 60 + b; };
+const diaMadrid = iso => iso ? new Date(iso).toLocaleDateString('sv-SE', {timeZone: tz}) : '';
+const sinEmoji = t => String(t || '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
+const normB = t => String(t || '').normalize('NFD').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().toLowerCase();
+const tkAbiertos = new Set();
+let tkActual = null; // bloque destacado: {nombre, ini, fin}
+const tkFila = (p, extra = '') => `<div class="tk ${p.hecho ? 'ok' : ''}" data-id="${p.id}"><i></i><div class="tx">${esc(p.texto)}${extra}</div></div>`;
+const diaCorto = d => new Date(d + 'T12:00').toLocaleDateString('es-ES', {weekday: 'short', day: 'numeric', month: 'short'});
+
+function bloquesDeHoy(){
+  const hoy = hoyStr(), bl = {};
+  for (const p of prios) if (p.fecha === hoy && p.bloque && !p.hecho) (bl[p.bloque] ||= {nombre: p.bloque, ini: hm(p.bloque_inicio), fin: hm(p.bloque_fin), t: []}).t.push(p);
+  return Object.values(bl).sort((a, b) => (a.ini || '99').localeCompare(b.ini || '99') || a.nombre.localeCompare(b.nombre));
+}
+
+function pintarTareas(){
+  const hoy = hoyStr(), now = ahoraHM();
+  const porOrden = (a, b) => (a.orden ?? 999) - (b.orden ?? 999) || a.id - b.id;
+  const pend = prios.filter(p => !p.hecho).sort(porOrden);
+  const pHoy = pend.filter(p => p.fecha === hoy), futuras = pend.filter(p => p.fecha > hoy), atras = pend.filter(p => p.fecha < hoy);
+  const hechas = prios.filter(p => p.hecho && (p.fecha === hoy || diaMadrid(p.hecho_en) === hoy));
+  const bls = bloquesDeHoy();
+  let modo = 'vacio', act = bls.find(b => b.ini && b.fin && b.ini <= now && now < b.fin), dest = [];
+  if (act) modo = 'ahora'; else if ((act = bls.find(b => b.ini && b.ini > now))) modo = 'sig';
+  if (act) dest = act.t; else if (pHoy.length) { modo = 'suelta'; dest = [pHoy[0]]; }
+  tkActual = act ? {nombre: act.nombre, ini: act.ini, fin: act.fin} : (modo === 'suelta' ? {nombre: 'Foco', ini: '', fin: ''} : null);
+
+  // Tarjeta destacada
+  let h = '';
+  if (act) {
+    const hechasB = hechas.filter(p => p.bloque === act.nombre && p.fecha === hoy);
+    const total = act.t.length + hechasB.length;
+    h = `<p class="t-eti ${modo === 'sig' ? 'sig' : ''}">${modo === 'ahora' ? `Ahora · ${act.ini}–${act.fin}` : `Siguiente · ${act.ini}`}</p>
+      <p class="t-bloque">${esc(act.nombre)}</p>
+      <p class="t-prog">${total > 1 ? `${hechasB.length} de ${total} hechas` : modo === 'sig' ? `Hasta las ${act.fin}` : '1 tarea'}</p>
+      <button class="btn-foco" data-foco="1">▶ Empezar foco</button>
+      <div>${act.t.map(p => tkFila(p)).join('')}${hechasB.map(p => tkFila(p)).join('')}</div>`;
+  } else if (modo === 'suelta') {
+    h = `<p class="t-eti">Ahora</p><p class="t-prog" style="margin-top:6px">Sin bloque en curso: la siguiente por orden.</p>
+      <button class="btn-foco" data-foco="1">▶ Empezar foco</button><div>${tkFila(dest[0])}</div>`;
+  } else {
+    h = `<p class="t-eti sig">Hoy</p><p class="t-bloque">Día despejado</p><p class="t-vacio">No queda nada pendiente para hoy.</p>`;
+  }
+  $('#tarea-ahora').innerHTML = h;
+
+  // Plegados
+  const seccion = (k, titulo, n, cuerpo, cls = '') => n ? `<details class="pl ${cls}" data-k="${k}" ${tkAbiertos.has(k) ? 'open' : ''}><summary>${titulo}<em>${n}</em></summary><div class="pl-c">${cuerpo}</div></details>` : '';
+  const restoBl = bls.filter(b => b !== act);
+  const sueltas = pHoy.filter(p => !p.bloque && !dest.includes(p));
+  const restoN = restoBl.reduce((a, b) => a + b.t.length, 0) + sueltas.length;
+  const restoH = restoBl.map(b => `<p class="gr">${esc(b.nombre)}<span>${b.ini}${b.fin ? '–' + b.fin : ''}${b.fin && b.fin <= now ? ' · pasado' : ''}</span></p>${b.t.map(p => tkFila(p)).join('')}`).join('')
+    + (sueltas.length ? `<p class="gr">Sin bloque<span></span></p>${sueltas.map(p => tkFila(p)).join('')}` : '');
+  const fechasF = [...new Set(futuras.map(p => p.fecha))].sort();
+  const futH = fechasF.map(d => `<p class="gr">${diaCorto(d)}<span></span></p>${futuras.filter(p => p.fecha === d).map(p => tkFila(p)).join('')}`).join('');
+  const atrH = atras.map(p => tkFila(p, `<small>Del ${diaCorto(p.fecha)}</small><div class="acc"><button class="mini" data-a="hoy" data-id="${p.id}">A hoy</button><button class="mini rojo" data-a="borrar" data-id="${p.id}">Borrar</button></div>`)).join('');
+  $('#prios').innerHTML = seccion('resto', 'Resto del día', restoN, restoH)
+    + seccion('futuras', 'Más adelante', futuras.length, futH)
+    + seccion('atras', 'Atrasadas', atras.length, atrH, 'rojo')
+    + seccion('hechas', 'Hechas hoy', hechas.length, hechas.map(p => tkFila(p)).join(''));
+}
+
+async function marcar(id){
+  const p = prios.find(x => x.id == id); if (!p) return;
+  p.hecho = !p.hecho;
+  if (p.hecho) { p.fecha = hoyStr(); p.hecho_en = new Date().toISOString(); } else p.hecho_en = null;
+  document.querySelectorAll(`.tk[data-id="${p.id}"]`).forEach(e => e.classList.toggle('ok', p.hecho));
+  try { navigator.vibrate?.(12); } catch (e) {}
+  const finBloque = p.hecho && p.bloque && !prios.some(x => !x.hecho && x.bloque === p.bloque && x.fecha === p.fecha);
+  setTimeout(() => { pintarTareas(); fxTareas(); if (finBloque) toast('Bloque hecho. Al siguiente 💪'); }, 600);
+  const {error} = await sb.from('prioridades').update({hecho: p.hecho, fecha: p.fecha, hecho_en: p.hecho_en}).eq('id', p.id);
+  if (error) toast('No se ha guardado');
+}
+
+$('#tareas').addEventListener('toggle', e => { const k = e.target.dataset?.k; if (k) e.target.open ? tkAbiertos.add(k) : tkAbiertos.delete(k); }, true);
+$('#tareas').onclick = async e => {
+  if (e.target.closest('[data-foco]')) return fxAbrir();
+  const b = e.target.closest('button[data-a]');
+  if (b) {
+    const p = prios.find(x => x.id == b.dataset.id); if (!p) return;
+    if (b.dataset.a === 'hoy') {
+      p.fecha = hoyStr(); pintarTareas();
+      const {error} = await sb.from('prioridades').update({fecha: p.fecha}).eq('id', p.id);
+      toast(error ? 'No se ha guardado' : 'Pasada a hoy');
+    } else if (confirm(`¿Borrar «${p.texto}»?`)) {
+      const {error} = await sb.from('prioridades').delete().eq('id', p.id);
+      if (error) return toast('No se ha borrado');
+      prios = prios.filter(x => x !== p); pintarTareas(); toast('Borrada');
+    }
+    return;
+  }
+  const el = e.target.closest('.tk'); if (el) marcar(el.dataset.id);
 };
+setInterval(() => { if (!$('#app').hidden) pintarTareas(); }, 60000);
+
+// ===== Modo foco (17/12): cuenta atrás a pantalla completa =====
+// Estado en marcha en localStorage {bloque, ini, fin, sonado}: sobrevive a recargar o bloquear el móvil.
+const FK = 'mv_foco';
+let fxPrep = null, fxFase = null, fxAudio = null;
+const fxLeer = () => { try { return JSON.parse(localStorage.getItem(FK)); } catch (e) { return null; } };
+const fxGuardar = s => s ? localStorage.setItem(FK, JSON.stringify(s)) : localStorage.removeItem(FK);
+const mmss = ms => { const s = Math.ceil(ms / 1000), m = Math.floor(s / 60); return String(m).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+// Enlace directo: ?foco=MIN&bloque=TEXTO arranca la cuenta atrás ya en marcha
+(function(){
+  const q = new URLSearchParams(location.search), m = parseFloat(String(q.get('foco') || '').replace(',', '.'));
+  if (!(m > 0)) return;
+  const ini = Date.now(); fxGuardar({bloque: q.get('bloque') || null, ini, fin: ini + m * 60000, porUrl: true});
+  q.delete('foco'); q.delete('bloque');
+  history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''));
+})();
+function fxDesbloquearAudio(){
+  try { fxAudio ||= new (window.AudioContext || window.webkitAudioContext)(); if (fxAudio.state === 'suspended') fxAudio.resume(); } catch (e) {}
+}
+function fxSonar(){
+  try { navigator.vibrate?.([300, 120, 300, 120, 600]); } catch (e) {}
+  try {
+    fxDesbloquearAudio(); const C = fxAudio, t0 = C.currentTime;
+    [0, .32, .64].forEach(t => {
+      const o = C.createOscillator(), g = C.createGain(); o.type = 'sine'; o.frequency.value = 880;
+      o.connect(g); g.connect(C.destination);
+      g.gain.setValueAtTime(.0001, t0 + t); g.gain.exponentialRampToValueAtTime(.35, t0 + t + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + t + .22);
+      o.start(t0 + t); o.stop(t0 + t + .25);
+    });
+  } catch (e) {}
+}
+// Si el bloque viene por URL (o falta), lo casa con uno de hoy cuando ya hay datos
+function fxResolver(s){
+  if (!s || s.resuelto || !prios.length) return s;
+  const bls = [...new Set(prios.filter(p => p.fecha === hoyStr() && p.bloque).map(p => p.bloque))];
+  if (!s.bloque) s.bloque = tkActual?.nombre || 'Foco';
+  else { const n = normB(s.bloque); s.bloque = bls.find(b => normB(b) === n) || bls.find(b => normB(b).includes(n) || n.includes(normB(b))) || s.bloque; }
+  s.resuelto = true; fxGuardar(s); return s;
+}
+function fxAbrir(){
+  fxDesbloquearAudio();
+  const a = tkActual || {nombre: 'Foco'}, now = ahoraHM();
+  let min = 25;
+  if (a.fin) min = a.ini > now ? aMin(a.fin) - aMin(a.ini) : aMin(a.fin) - aMin(now);
+  fxPrep = {bloque: a.nombre, min: Math.max(1, min)}; fxFase = null; fxPintar();
+}
+function fxTareas(){
+  const s = fxLeer() || fxPrep; if (!s || $('#fx').hidden) return;
+  const hoy = hoyStr();
+  const l = prios.filter(p => p.bloque && p.bloque === s.bloque && p.fecha === hoy).sort((a, b) => (a.hecho - b.hecho) || (a.orden ?? 999) - (b.orden ?? 999));
+  $('#fx-tareas').innerHTML = l.length ? l.map(p => tkFila(p)).join('') : '';
+}
+function fxPintar(){
+  let s = fxLeer();
+  const abierto = !!(s || fxPrep) && !$('#app').hidden;
+  const estaba = !$('#fx').hidden;
+  $('#fx').hidden = !abierto; document.body.style.overflow = abierto ? 'hidden' : '';
+  if (!abierto) { if (estaba || document.title !== 'Mi Vida') document.title = 'Mi Vida'; fxFase = null; return; }
+  s = fxResolver(s);
+  const st = s || fxPrep, restan = s ? Math.max(0, s.fin - Date.now()) : fxPrep.min * 60000;
+  const fase = !s ? 'prep' : restan > 0 ? 'run' : 'fin';
+  $('#fx-bloque').textContent = sinEmoji(st.bloque) || 'Foco';
+  $('#fx-reloj').textContent = mmss(restan); $('#fx-reloj').classList.toggle('fin', fase === 'fin');
+  $('#fx-barra').style.width = s ? Math.min(100, (1 - restan / (s.fin - s.ini)) * 100) + '%' : '0';
+  document.title = fase === 'run' ? `${mmss(restan)} · ${sinEmoji(st.bloque) || 'Foco'}` : fase === 'fin' ? '⏰ ¡Tiempo!' : 'Mi Vida';
+  if (fase === 'fin' && !s.sonado) { s.sonado = true; fxGuardar(s); fxSonar(); }
+  if (fase === fxFase && estaba) return;
+  fxFase = fase;
+  $('#fx-ajuste').style.visibility = fase === 'prep' ? 'visible' : 'hidden';
+  $('#fx-x').style.visibility = fase === 'fin' ? 'hidden' : 'visible';
+  $('#fx-acciones').innerHTML = fase === 'prep' ? '<button class="btn-foco" data-fx="empezar">Empezar</button>'
+    : fase === 'run' ? '<button class="btn" data-fx="ok">Terminado ✓</button>'
+    : '<p class="fx-pregunta">¿Lo has conseguido?</p><div class="fx-dos"><button class="btn" data-fx="si">Sí</button><button class="btn2" data-fx="no" style="padding:14px">No</button></div>';
+  fxTareas();
+}
+async function fxRegistrar(ok){
+  fxGuardar(null); fxPrep = null; fxPintar();
+  const hoy = hoyStr(), ahora = new Date().toISOString();
+  const {data} = await sb.from('metricas').select('clave,valor').eq('fecha', hoy).in('clave', ['focos_total', 'focos_ok']);
+  const v = k => Number(data?.find(r => r.clave === k)?.valor || 0);
+  const filas = [{fecha: hoy, clave: 'focos_total', valor: v('focos_total') + 1, fuente: 'app', actualizado: ahora},
+                 {fecha: hoy, clave: 'focos_ok', valor: v('focos_ok') + (ok ? 1 : 0), fuente: 'app', actualizado: ahora}];
+  const {error} = await sb.from('metricas').upsert(filas);
+  if (error) return toast('No se ha guardado el foco');
+  for (const f of filas) (M[hoy] ||= {})[f.clave] = {valor: f.valor};
+  toast(ok ? `Foco conseguido · ${filas[1].valor}/${filas[0].valor} hoy` : 'Apuntado. El siguiente sale');
+}
+$('#fx-ajuste').onclick = e => { const b = e.target.closest('button'); if (!b || !fxPrep) return; const d = Number(b.dataset.d); fxPrep.min = d < 0 ? Math.max(Math.min(5, fxPrep.min), fxPrep.min + d) : Math.min(240, fxPrep.min + d); fxPintar(); };
+$('#fx-acciones').onclick = e => {
+  const a = e.target.closest('[data-fx]')?.dataset.fx; if (!a) return;
+  if (a === 'empezar') { fxDesbloquearAudio(); const ini = Date.now(); fxGuardar({bloque: fxPrep.bloque, ini, fin: ini + fxPrep.min * 60000, resuelto: true}); fxPrep = null; fxPintar(); }
+  else fxRegistrar(a === 'ok' || a === 'si');
+};
+$('#fx-x').onclick = () => {
+  if (fxPrep) { fxPrep = null; return fxPintar(); }
+  if (confirm('¿Salir del foco? No contará.')) { fxGuardar(null); fxPintar(); }
+};
+$('#fx-tareas').onclick = e => { const el = e.target.closest('.tk'); if (el) marcar(el.dataset.id); };
+setInterval(fxPintar, 500);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) fxPintar(); });
 
 // Sesión
 async function entrar(crear){
