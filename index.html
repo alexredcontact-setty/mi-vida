@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta name="ver" content="2026-12-17-1">
+<meta name="ver" content="2026-12-17-2">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mi Vida</title>
@@ -157,6 +157,17 @@ input:focus{border-color:var(--acento)}
 .fx-tareas{margin:22px 0 10px;flex:1}
 .fx-pregunta{text-align:center;font:600 22px/1.2 -apple-system,"SF Pro Display",system-ui;margin-bottom:14px}
 .fx-dos{display:flex;gap:10px} .fx-dos button{flex:1}
+.esp-sec{margin-top:4px;padding:12px 0 10px;border-top:1px solid rgba(255,255,255,.07)}
+.esp-tit{font-size:13px;font-weight:600;color:var(--tx2);margin-bottom:2px} .esp-tit+.tk{border-top:0}
+.tk.esp{min-height:48px;padding:11px 0}
+.tk.esp>i{flex-basis:24px;height:24px;margin-top:-2px}
+.tk.esp>i::after{left:7px;top:2px;width:6px;height:11px}
+.tk.esp .tx,.t-ahora .tk.esp .tx{font-size:15px;font-weight:400;color:var(--tx2)}
+.pl .tk.esp{opacity:.6}
+.esp-menu{list-style:none;margin:6px 0 0}
+.esp-menu li{font-size:14px;color:var(--tx2);padding:5px 0}
+.esp-menu li::before{content:"·";color:var(--tx3);margin-right:8px}
+.esp-nota{font-size:11px;color:var(--tx3);margin-top:8px}
 .fx-lema{text-align:center;font-size:13px;color:var(--tx3);margin-top:14px}
 
 
@@ -1238,12 +1249,29 @@ const sinEmoji = t => String(t || '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
 const normB = t => String(t || '').normalize('NFD').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().toLowerCase();
 const tkAbiertos = new Set();
 let tkActual = null; // bloque destacado: {nombre, ini, fin}
-const tkFila = (p, extra = '') => `<div class="tk ${p.hecho ? 'ok' : ''}" data-id="${p.id}"><i></i><div class="tx">${esc(p.texto)}${extra}</div></div>`;
+const tkFila = (p, extra = '', cls = '') => `<div class="tk ${cls} ${p.hecho ? 'ok' : ''}" data-id="${p.id}"><i></i><div class="tx">${esc(p.texto)}${extra}</div></div>`;
 const diaCorto = d => new Date(d + 'T12:00').toLocaleDateString('es-ES', {weekday: 'short', day: 'numeric', month: 'short'});
+
+// Carril «espera» (17/12): tareas para los tiempos muertos mientras Claude responde. No cuentan para el progreso del bloque.
+const esEspera = p => p.carril === 'espera';
+const MENU_ESPERA = ['Estira 2 min (cuello, espalda, cadera)', 'Bebe un vaso de agua', '10 flexiones o sentadillas', 'Apunta una idea de contenido en Notas', 'Ordena la mesa', 'Lee 5 páginas de un libro en papel', 'Respira 1 min: 4 s dentro, 6 s fuera', 'Pon o tiende una lavadora', 'Repasa las tareas del siguiente bloque', 'Mira por la ventana 1 min, lejos de pantallas'];
+// 3 sugerencias al azar, fijas para cada bloque y día (no bailan al refrescar)
+function menuEspera(clave){
+  let h = 0; for (const c of clave + hoyStr()) h = (h * 31 + c.codePointAt(0)) >>> 0;
+  const l = [...MENU_ESPERA], out = [];
+  for (let i = 0; i < 3; i++) { h = (h * 1103515245 + 12345) >>> 0; out.push(l.splice(h % l.length, 1)[0]); }
+  return out;
+}
+function htmlEspera(nombre){
+  const hoy = hoyStr(), porOrden = (a, b) => (a.hecho - b.hecho) || (a.orden ?? 999) - (b.orden ?? 999) || a.id - b.id;
+  const l = prios.filter(p => esEspera(p) && nombre && p.bloque === nombre && p.fecha === hoy).sort(porOrden);
+  const cuerpo = l.length ? l.map(p => tkFila(p, '', 'esp')).join('') : `<ul class="esp-menu">${menuEspera(nombre || 'foco').map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
+  return `<div class="esp-sec"><p class="esp-tit">🧠 Mientras esperas a Claude</p>${cuerpo}<p class="esp-nota">Nada de redes, métricas ni WhatsApp</p></div>`;
+}
 
 function bloquesDeHoy(){
   const hoy = hoyStr(), bl = {};
-  for (const p of prios) if (p.fecha === hoy && p.bloque && !p.hecho) (bl[p.bloque] ||= {nombre: p.bloque, ini: hm(p.bloque_inicio), fin: hm(p.bloque_fin), t: []}).t.push(p);
+  for (const p of prios) if (p.fecha === hoy && p.bloque && !p.hecho) { const b = (bl[p.bloque] ||= {nombre: p.bloque, ini: hm(p.bloque_inicio), fin: hm(p.bloque_fin), t: [], e: []}); (esEspera(p) ? b.e : b.t).push(p); }
   return Object.values(bl).sort((a, b) => (a.ini || '99').localeCompare(b.ini || '99') || a.nombre.localeCompare(b.nombre));
 }
 
@@ -1254,24 +1282,26 @@ function pintarTareas(){
   const pHoy = pend.filter(p => p.fecha === hoy), futuras = pend.filter(p => p.fecha > hoy), atras = pend.filter(p => p.fecha < hoy);
   const hechas = prios.filter(p => p.hecho && (p.fecha === hoy || diaMadrid(p.hecho_en) === hoy));
   const bls = bloquesDeHoy();
-  let modo = 'vacio', act = bls.find(b => b.ini && b.fin && b.ini <= now && now < b.fin), dest = [];
-  if (act) modo = 'ahora'; else if ((act = bls.find(b => b.ini && b.ini > now))) modo = 'sig';
-  if (act) dest = act.t; else if (pHoy.length) { modo = 'suelta'; dest = [pHoy[0]]; }
+  const conPrincipal = bls.filter(b => b.t.length);
+  let modo = 'vacio', act = conPrincipal.find(b => b.ini && b.fin && b.ini <= now && now < b.fin), dest = [];
+  if (act) modo = 'ahora'; else if ((act = conPrincipal.find(b => b.ini && b.ini > now))) modo = 'sig';
+  const pHoyP = pHoy.filter(p => !esEspera(p));
+  if (act) dest = [...act.t, ...act.e]; else if (pHoyP.length || pHoy.length) { modo = 'suelta'; dest = [pHoyP[0] || pHoy[0]]; }
   tkActual = act ? {nombre: act.nombre, ini: act.ini, fin: act.fin} : (modo === 'suelta' ? {nombre: 'Foco', ini: '', fin: ''} : null);
 
   // Tarjeta destacada
   let h = '';
   if (act) {
-    const hechasB = hechas.filter(p => p.bloque === act.nombre && p.fecha === hoy);
+    const hechasB = hechas.filter(p => p.bloque === act.nombre && p.fecha === hoy && !esEspera(p));
     const total = act.t.length + hechasB.length;
     h = `<p class="t-eti ${modo === 'sig' ? 'sig' : ''}">${modo === 'ahora' ? `Ahora · ${act.ini}–${act.fin}` : `Siguiente · ${act.ini}`}</p>
       <p class="t-bloque">${esc(act.nombre)}</p>
       <p class="t-prog">${total > 1 ? `${hechasB.length} de ${total} hechas` : modo === 'sig' ? `Hasta las ${act.fin}` : '1 tarea'}</p>
       <button class="btn-foco" data-foco="1">▶ Empezar foco</button>
-      <div>${act.t.map(p => tkFila(p)).join('')}${hechasB.map(p => tkFila(p)).join('')}</div>`;
+      <div>${act.t.map(p => tkFila(p)).join('')}${hechasB.map(p => tkFila(p)).join('')}</div>${htmlEspera(act.nombre)}`;
   } else if (modo === 'suelta') {
     h = `<p class="t-eti">Ahora</p><p class="t-prog" style="margin-top:6px">Sin bloque en curso: la siguiente por orden.</p>
-      <button class="btn-foco" data-foco="1">▶ Empezar foco</button><div>${tkFila(dest[0])}</div>`;
+      <button class="btn-foco" data-foco="1">▶ Empezar foco</button><div>${tkFila(dest[0])}</div>${htmlEspera(dest[0].bloque)}`;
   } else {
     h = `<p class="t-eti sig">Hoy</p><p class="t-bloque">Día despejado</p><p class="t-vacio">No queda nada pendiente para hoy.</p>`;
   }
@@ -1281,9 +1311,9 @@ function pintarTareas(){
   const seccion = (k, titulo, n, cuerpo, cls = '') => n ? `<details class="pl ${cls}" data-k="${k}" ${tkAbiertos.has(k) ? 'open' : ''}><summary>${titulo}<em>${n}</em></summary><div class="pl-c">${cuerpo}</div></details>` : '';
   const restoBl = bls.filter(b => b !== act);
   const sueltas = pHoy.filter(p => !p.bloque && !dest.includes(p));
-  const restoN = restoBl.reduce((a, b) => a + b.t.length, 0) + sueltas.length;
-  const restoH = restoBl.map(b => `<p class="gr">${esc(b.nombre)}<span>${b.ini}${b.fin ? '–' + b.fin : ''}${b.fin && b.fin <= now ? ' · pasado' : ''}</span></p>${b.t.map(p => tkFila(p)).join('')}`).join('')
-    + (sueltas.length ? `<p class="gr">Sin bloque<span></span></p>${sueltas.map(p => tkFila(p)).join('')}` : '');
+  const restoN = restoBl.reduce((a, b) => a + b.t.length + b.e.length, 0) + sueltas.length;
+  const restoH = restoBl.map(b => `<p class="gr">${esc(b.nombre)}<span>${b.ini}${b.fin ? '–' + b.fin : ''}${b.fin && b.fin <= now ? ' · pasado' : ''}</span></p>${b.t.map(p => tkFila(p)).join('')}${b.e.map(p => (p.texto.startsWith('🧠') ? tkFila(p, '', 'esp') : tkFila(p, '', 'esp').replace('<div class="tx">', '<div class="tx">🧠 '))).join('')}`).join('')
+    + (sueltas.length ? `<p class="gr">Sin bloque<span></span></p>${sueltas.map(p => tkFila(p, '', esEspera(p) ? 'esp' : '')).join('')}` : '');
   const fechasF = [...new Set(futuras.map(p => p.fecha))].sort();
   const futH = fechasF.map(d => `<p class="gr">${diaCorto(d)}<span></span></p>${futuras.filter(p => p.fecha === d).map(p => tkFila(p)).join('')}`).join('');
   const atrH = atras.map(p => tkFila(p, `<small>Del ${diaCorto(p.fecha)}</small><div class="acc"><button class="mini" data-a="hoy" data-id="${p.id}">A hoy</button><button class="mini rojo" data-a="borrar" data-id="${p.id}">Borrar</button></div>`)).join('');
@@ -1299,7 +1329,7 @@ async function marcar(id){
   if (p.hecho) { p.fecha = hoyStr(); p.hecho_en = new Date().toISOString(); } else p.hecho_en = null;
   document.querySelectorAll(`.tk[data-id="${p.id}"]`).forEach(e => e.classList.toggle('ok', p.hecho));
   try { navigator.vibrate?.(12); } catch (e) {}
-  const finBloque = p.hecho && p.bloque && !prios.some(x => !x.hecho && x.bloque === p.bloque && x.fecha === p.fecha);
+  const finBloque = p.hecho && p.bloque && !esEspera(p) && !prios.some(x => !x.hecho && !esEspera(x) && x.bloque === p.bloque && x.fecha === p.fecha);
   setTimeout(() => { pintarTareas(); fxTareas(); if (finBloque) toast('Bloque hecho. Al siguiente 💪'); }, 600);
   const {error} = await sb.from('prioridades').update({hecho: p.hecho, fecha: p.fecha, hecho_en: p.hecho_en}).eq('id', p.id);
   if (error) toast('No se ha guardado');
@@ -1374,8 +1404,8 @@ function fxAbrir(){
 function fxTareas(){
   const s = fxLeer() || fxPrep; if (!s || $('#fx').hidden) return;
   const hoy = hoyStr();
-  const l = prios.filter(p => p.bloque && p.bloque === s.bloque && p.fecha === hoy).sort((a, b) => (a.hecho - b.hecho) || (a.orden ?? 999) - (b.orden ?? 999));
-  $('#fx-tareas').innerHTML = l.length ? l.map(p => tkFila(p)).join('') : '';
+  const l = prios.filter(p => p.bloque && p.bloque === s.bloque && p.fecha === hoy && !esEspera(p)).sort((a, b) => (a.hecho - b.hecho) || (a.orden ?? 999) - (b.orden ?? 999));
+  $('#fx-tareas').innerHTML = l.map(p => tkFila(p)).join('') + htmlEspera(s.bloque);
 }
 function fxPintar(){
   let s = fxLeer();
