@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta name="ver" content="2026-12-17-2">
+<meta name="ver" content="2026-12-17-3">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mi Vida</title>
@@ -149,8 +149,14 @@ input:focus{border-color:var(--acento)}
 .fx-top{display:flex;justify-content:space-between;align-items:center}
 .fx-x{background:var(--card2);color:var(--tx2);width:38px;height:38px;border-radius:50%;font-size:16px}
 .fx-bloque{font:700 24px/1.2 -apple-system,"SF Pro Display",system-ui;letter-spacing:-.01em;text-align:center;margin-top:22px}
-.fx-reloj{font:200 92px/1 -apple-system,"SF Pro Display",system-ui;font-variant-numeric:tabular-nums;letter-spacing:-.03em;text-align:center;margin:26px 0 14px}
-.fx-reloj.fin{color:var(--acento)}
+.fx-reloj{font:200 92px/1 -apple-system,"SF Pro Display",system-ui;font-variant-numeric:tabular-nums;letter-spacing:-.03em;text-align:center;margin:18px 0 14px}
+.fx-reloj.extra{color:#ff7a59}
+.fx-reloj.pausa{opacity:.45}
+.fx-plan{text-align:center;font-size:13px;color:var(--tx3);margin-top:6px;min-height:18px}
+.fx-sub{text-align:center;font-size:15px;font-weight:600;color:#ff7a59;margin:-6px 0 12px;min-height:20px}
+.fx-barra>i.extra{background:#ff7a59}
+.fx-desc{display:block;margin:12px auto 0;background:none;color:var(--tx3);font-size:13px}
+.t-focos{font-size:13px;color:var(--tx3);margin:-6px 0 12px;text-align:center}
 .fx-barra{height:4px;margin:0 24px 16px}
 .fx-ajuste{display:flex;justify-content:center;gap:14px}
 .fx-ajuste button{width:72px;height:44px;border-radius:22px;background:var(--card2);color:var(--tx);font-weight:600;font-size:17px}
@@ -514,7 +520,9 @@ input:focus{border-color:var(--acento)}
 <div id="fx" hidden>
   <div class="fx-top"><span class="t-eti">Modo foco</span><button class="fx-x" id="fx-x" aria-label="Salir">✕</button></div>
   <p class="fx-bloque" id="fx-bloque"></p>
+  <p class="fx-plan" id="fx-plan"></p>
   <div class="fx-reloj" id="fx-reloj">00:00</div>
+  <p class="fx-sub" id="fx-sub"></p>
   <div class="barra fx-barra"><i id="fx-barra" style="width:0"></i></div>
   <div class="fx-ajuste" id="fx-ajuste"><button data-d="-5">−5</button><button data-d="5">+5</button></div>
   <div class="fx-tareas" id="fx-tareas"></div>
@@ -585,7 +593,7 @@ async function guardar(clave, valor, fecha = hoyStr()){
 
 async function cargar(){
   const desde = addDias(hoyStr(), -60);
-  const [m, p, pr, mm, cl, pz, gs] = await Promise.all([
+  const [m, p, pr, mm, cl, pz, gs, fo] = await Promise.all([
     sb.from('metricas').select('fecha,clave,valor,texto').gte('fecha', desde),
     sb.from('paneles').select('clave,datos'),
     sb.from('prioridades').select('*').or(`hecho.eq.false,fecha.eq.${hoyStr()},hecho_en.gte.${addDias(hoyStr(), -1)}`).order('orden').order('id'),
@@ -593,6 +601,7 @@ async function cargar(){
     sb.from('clientes').select('*').order('id'),
     sb.from('piezas').select('*').order('id'),
     sb.from('gastos').select('*').gte('fecha', addMeses(mesDe(hoyStr()), -2)).order('fecha'),
+    sb.from('focos').select('*').eq('fecha', hoyStr()).order('inicio'),
   ]);
   if (m.error) { toast('Sin acceso a los datos'); return; }
   M = {}; for (const r of [...(mm.data || []), ...m.data]) (M[r.fecha] ||= {})[r.clave] = r;
@@ -601,6 +610,7 @@ async function cargar(){
   gastos = gs.data || [];
   P = {}; for (const r of p.data || []) P[r.clave] = r.datos;
   prios = pr.data || [];
+  focosHoy = fo?.data || [];
   pintar();
 }
 
@@ -1297,13 +1307,13 @@ function pintarTareas(){
     h = `<p class="t-eti ${modo === 'sig' ? 'sig' : ''}">${modo === 'ahora' ? `Ahora · ${act.ini}–${act.fin}` : `Siguiente · ${act.ini}`}</p>
       <p class="t-bloque">${esc(act.nombre)}</p>
       <p class="t-prog">${total > 1 ? `${hechasB.length} de ${total} hechas` : modo === 'sig' ? `Hasta las ${act.fin}` : '1 tarea'}</p>
-      <button class="btn-foco" data-foco="1">▶ Empezar foco</button>
+      <button class="btn-foco" data-foco="1">▶ Empezar foco</button>${resumenFocos()}
       <div>${act.t.map(p => tkFila(p)).join('')}${hechasB.map(p => tkFila(p)).join('')}</div>${htmlEspera(act.nombre)}`;
   } else if (modo === 'suelta') {
     h = `<p class="t-eti">Ahora</p><p class="t-prog" style="margin-top:6px">Sin bloque en curso: la siguiente por orden.</p>
-      <button class="btn-foco" data-foco="1">▶ Empezar foco</button><div>${tkFila(dest[0])}</div>${htmlEspera(dest[0].bloque)}`;
+      <button class="btn-foco" data-foco="1">▶ Empezar foco</button>${resumenFocos()}<div>${tkFila(dest[0])}</div>${htmlEspera(dest[0].bloque)}`;
   } else {
-    h = `<p class="t-eti sig">Hoy</p><p class="t-bloque">Día despejado</p><p class="t-vacio">No queda nada pendiente para hoy.</p>`;
+    h = `<p class="t-eti sig">Hoy</p><p class="t-bloque">Día despejado</p><p class="t-vacio">No queda nada pendiente para hoy.</p>${resumenFocos()}`;
   }
   $('#tarea-ahora').innerHTML = h;
 
@@ -1356,18 +1366,22 @@ $('#tareas').onclick = async e => {
 };
 setInterval(() => { if (!$('#app').hidden) pintarTareas(); }, 60000);
 
-// ===== Modo foco (17/12): cuenta atrás a pantalla completa =====
-// Estado en marcha en localStorage {bloque, ini, fin, sonado}: sobrevive a recargar o bloquear el móvil.
+// ===== Modo foco (17/12): cuenta atrás + tiempo extra hacia arriba, pausa y registro en `focos` =====
+// Estado en localStorage {bloque, ini, planMin, fin, pausado, pausaDesde, parado, sonado, sonado10}: sobrevive a recargar o bloquear el móvil.
 const FK = 'mv_foco';
-let fxPrep = null, fxFase = null, fxAudio = null;
-const fxLeer = () => { try { return JSON.parse(localStorage.getItem(FK)); } catch (e) { return null; } };
-const fxGuardar = s => s ? localStorage.setItem(FK, JSON.stringify(s)) : localStorage.removeItem(FK);
+let fxPrep = null, fxFase = null, fxAudio = null, focosHoy = [];
+const fxLeer = () => { try { const s = JSON.parse(localStorage.getItem(FK)); if (s && s.planMin == null && s.fin) s.planMin = (s.fin - s.ini) / 60000; return s; } catch (e) { return null; } };
+const fxGuardar = s => { if (!s) return localStorage.removeItem(FK); s.fin = s.ini + s.planMin * 60000 + (s.pausado || 0); localStorage.setItem(FK, JSON.stringify(s)); };
 const mmss = ms => { const s = Math.ceil(ms / 1000), m = Math.floor(s / 60); return String(m).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+// Tiempo activo (sin pausas) y lo que queda del plan
+const fxActivo = s => ((s.parado || s.pausaDesde || Date.now()) - s.ini - (s.pausado || 0));
+const fxRestan = s => s.planMin * 60000 - fxActivo(s);
+const durTxt = (m, unidad = true) => { m = Math.round(m); const h = Math.floor(m / 60), r = m % 60; return h ? `${h} h${r ? ' ' + r + (unidad ? ' min' : '') : ''}` : `${r} min`; };
 // Enlace directo: ?foco=MIN&bloque=TEXTO arranca la cuenta atrás ya en marcha
 (function(){
   const q = new URLSearchParams(location.search), m = parseFloat(String(q.get('foco') || '').replace(',', '.'));
   if (!(m > 0)) return;
-  const ini = Date.now(); fxGuardar({bloque: q.get('bloque') || null, ini, fin: ini + m * 60000, porUrl: true});
+  fxGuardar({bloque: q.get('bloque') || null, ini: Date.now(), planMin: m, pausado: 0, porUrl: true});
   q.delete('foco'); q.delete('bloque');
   history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''));
 })();
@@ -1407,6 +1421,13 @@ function fxTareas(){
   const l = prios.filter(p => p.bloque && p.bloque === s.bloque && p.fecha === hoy && !esEspera(p)).sort((a, b) => (a.hecho - b.hecho) || (a.orden ?? 999) - (b.orden ?? 999));
   $('#fx-tareas').innerHTML = l.map(p => tkFila(p)).join('') + htmlEspera(s.bloque);
 }
+// Resumen de hoy para la tarjeta AHORA (tabla `focos`)
+function resumenFocos(){
+  const hoy = hoyStr(), l = focosHoy.filter(f => f.fecha === hoy);
+  if (!l.length) return '';
+  const real = l.reduce((a, f) => a + Number(f.real_min || 0), 0), plan = l.reduce((a, f) => a + Number(f.planificado_min || 0), 0);
+  return `<p class="t-focos">Hoy: ${l.length} foco${l.length > 1 ? 's' : ''} · ${durTxt(real)} reales (plan ${durTxt(plan, false)})</p>`;
+}
 function fxPintar(){
   let s = fxLeer();
   const abierto = !!(s || fxPrep) && !$('#app').hidden;
@@ -1414,43 +1435,75 @@ function fxPintar(){
   $('#fx').hidden = !abierto; document.body.style.overflow = abierto ? 'hidden' : '';
   if (!abierto) { if (estaba || document.title !== 'Mi Vida') document.title = 'Mi Vida'; fxFase = null; return; }
   s = fxResolver(s);
-  const st = s || fxPrep, restan = s ? Math.max(0, s.fin - Date.now()) : fxPrep.min * 60000;
-  const fase = !s ? 'prep' : restan > 0 ? 'run' : 'fin';
-  $('#fx-bloque').textContent = sinEmoji(st.bloque) || 'Foco';
-  $('#fx-reloj').textContent = mmss(restan); $('#fx-reloj').classList.toggle('fin', fase === 'fin');
-  $('#fx-barra').style.width = s ? Math.min(100, (1 - restan / (s.fin - s.ini)) * 100) + '%' : '0';
-  document.title = fase === 'run' ? `${mmss(restan)} · ${sinEmoji(st.bloque) || 'Foco'}` : fase === 'fin' ? '⏰ ¡Tiempo!' : 'Mi Vida';
-  if (fase === 'fin' && !s.sonado) { s.sonado = true; fxGuardar(s); fxSonar(); }
-  if (fase === fxFase && estaba) return;
-  fxFase = fase;
-  $('#fx-ajuste').style.visibility = fase === 'prep' ? 'visible' : 'hidden';
-  $('#fx-x').style.visibility = fase === 'fin' ? 'hidden' : 'visible';
+  const st = s || fxPrep, nombre = sinEmoji(st.bloque) || 'Foco';
+  const restan = s ? fxRestan(s) : fxPrep.min * 60000;
+  const fase = !s ? 'prep' : s.parado ? 'pregunta' : restan > 0 ? 'run' : 'extra';
+  const pausa = !!s?.pausaDesde && !s?.parado;
+  $('#fx-bloque').textContent = nombre;
+  $('#fx-plan').textContent = s ? `Planificado: ${durTxt(s.planMin)}` : '';
+  const reloj = fase === 'pregunta' ? mmss(fxActivo(s)) : restan > 0 ? mmss(restan) : '+' + mmss(-restan);
+  $('#fx-reloj').textContent = reloj;
+  $('#fx-reloj').classList.toggle('extra', fase === 'extra'); $('#fx-reloj').classList.toggle('pausa', pausa);
+  $('#fx-sub').textContent = pausa ? 'En pausa' : fase === 'extra' ? 'de más' : fase === 'pregunta' ? `Real: ${durTxt(fxActivo(s) / 60000)}` : '';
+  $('#fx-barra').style.width = s ? Math.min(100, fxActivo(s) / (s.planMin * 60000) * 100) + '%' : '0';
+  $('#fx-barra').classList.toggle('extra', fase === 'extra');
+  document.title = fase === 'run' || fase === 'extra' ? `${pausa ? '⏸ ' : ''}${reloj} · ${nombre}` : fase === 'pregunta' ? '¿Lo has conseguido?' : 'Mi Vida';
+  // Avisos: al llegar a 0 y a los 10 min de más
+  if (fase === 'extra' && !pausa) {
+    if (!s.sonado) { s.sonado = true; fxGuardar(s); fxSonar(); }
+    else if (!s.sonado10 && -restan >= 600000) { s.sonado10 = true; fxGuardar(s); fxSonar(); }
+  }
+  const clave = fase + (pausa ? 'p' : '');
+  if (clave === fxFase && estaba) return;
+  fxFase = clave;
+  $('#fx-ajuste').style.display = fase === 'prep' ? '' : 'none';
+  $('#fx-x').style.visibility = fase === 'pregunta' ? 'hidden' : 'visible';
   $('#fx-acciones').innerHTML = fase === 'prep' ? '<button class="btn-foco" data-fx="empezar">Empezar</button>'
-    : fase === 'run' ? '<button class="btn" data-fx="ok">Terminado ✓</button>'
-    : '<p class="fx-pregunta">¿Lo has conseguido?</p><div class="fx-dos"><button class="btn" data-fx="si">Sí</button><button class="btn2" data-fx="no" style="padding:14px">No</button></div>';
+    : fase === 'pregunta' ? '<p class="fx-pregunta">¿Lo has conseguido?</p><div class="fx-dos"><button class="btn" data-fx="si">Sí</button><button class="btn2" data-fx="no" style="padding:14px">No</button></div><button class="fx-desc" data-fx="descartar">Descartar sin guardar</button>'
+    : `<div class="fx-dos" style="margin-bottom:10px"><button class="btn2" data-fx="pausa" style="padding:13px">${pausa ? '▶ Seguir' : '⏸ Pausa'}</button><button class="btn2" data-fx="mas10" style="padding:13px">+10 min</button></div><button class="btn" data-fx="parar">Terminado ✓</button>`;
   fxTareas();
 }
+function fxParar(){
+  const s = fxLeer(); if (!s || s.parado) return;
+  const ahora = Date.now();
+  if (s.pausaDesde) { s.pausado = (s.pausado || 0) + ahora - s.pausaDesde; s.pausaDesde = null; }
+  s.parado = ahora; fxGuardar(s); fxPintar();
+}
 async function fxRegistrar(ok){
+  const s = fxLeer(); if (!s) return;
   fxGuardar(null); fxPrep = null; fxPintar();
   const hoy = hoyStr(), ahora = new Date().toISOString();
+  const foco = {fecha: hoy, bloque: s.bloque || 'Foco', inicio: new Date(s.ini).toISOString(), fin: new Date(s.parado).toISOString(),
+    planificado_min: Math.round(s.planMin), real_min: Math.round(fxActivo(s) / 6000) / 10, conseguido: ok};
   const {data} = await sb.from('metricas').select('clave,valor').eq('fecha', hoy).in('clave', ['focos_total', 'focos_ok']);
   const v = k => Number(data?.find(r => r.clave === k)?.valor || 0);
   const filas = [{fecha: hoy, clave: 'focos_total', valor: v('focos_total') + 1, fuente: 'app', actualizado: ahora},
                  {fecha: hoy, clave: 'focos_ok', valor: v('focos_ok') + (ok ? 1 : 0), fuente: 'app', actualizado: ahora}];
-  const {error} = await sb.from('metricas').upsert(filas);
-  if (error) return toast('No se ha guardado el foco');
+  const [r1, r2] = await Promise.all([sb.from('focos').insert(foco), sb.from('metricas').upsert(filas)]);
+  if (r1.error || r2.error) return toast('No se ha guardado el foco');
+  focosHoy.push(foco);
   for (const f of filas) (M[hoy] ||= {})[f.clave] = {valor: f.valor};
-  toast(ok ? `Foco conseguido · ${filas[1].valor}/${filas[0].valor} hoy` : 'Apuntado. El siguiente sale');
+  pintarTareas();
+  toast(`${ok ? 'Conseguido' : 'Apuntado'} · ${durTxt(foco.real_min)} reales de ${durTxt(foco.planificado_min)}`);
 }
 $('#fx-ajuste').onclick = e => { const b = e.target.closest('button'); if (!b || !fxPrep) return; const d = Number(b.dataset.d); fxPrep.min = d < 0 ? Math.max(Math.min(5, fxPrep.min), fxPrep.min + d) : Math.min(240, fxPrep.min + d); fxPintar(); };
 $('#fx-acciones').onclick = e => {
   const a = e.target.closest('[data-fx]')?.dataset.fx; if (!a) return;
-  if (a === 'empezar') { fxDesbloquearAudio(); const ini = Date.now(); fxGuardar({bloque: fxPrep.bloque, ini, fin: ini + fxPrep.min * 60000, resuelto: true}); fxPrep = null; fxPintar(); }
-  else fxRegistrar(a === 'ok' || a === 'si');
+  const s = fxLeer();
+  if (a === 'empezar') { fxDesbloquearAudio(); fxGuardar({bloque: fxPrep.bloque, ini: Date.now(), planMin: fxPrep.min, pausado: 0, resuelto: true}); fxPrep = null; fxPintar(); }
+  else if (a === 'pausa' && s) {
+    fxDesbloquearAudio();
+    if (s.pausaDesde) { s.pausado = (s.pausado || 0) + Date.now() - s.pausaDesde; s.pausaDesde = null; } else s.pausaDesde = Date.now();
+    fxGuardar(s); fxPintar();
+  }
+  else if (a === 'mas10' && s) { s.planMin += 10; if (fxRestan(s) > 0) { s.sonado = false; s.sonado10 = false; } fxGuardar(s); fxPintar(); toast('+10 min'); }
+  else if (a === 'parar') fxParar();
+  else if (a === 'descartar') { if (confirm('¿Descartar este foco sin guardarlo?')) { fxGuardar(null); fxPintar(); } }
+  else if (a === 'si' || a === 'no') fxRegistrar(a === 'si');
 };
 $('#fx-x').onclick = () => {
   if (fxPrep) { fxPrep = null; return fxPintar(); }
-  if (confirm('¿Salir del foco? No contará.')) { fxGuardar(null); fxPintar(); }
+  fxParar();
 };
 $('#fx-tareas').onclick = e => { const el = e.target.closest('.tk'); if (el) marcar(el.dataset.id); };
 setInterval(fxPintar, 500);
